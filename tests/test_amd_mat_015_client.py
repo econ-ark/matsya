@@ -1,5 +1,5 @@
-"""The acceptance file of AMD-MAT-015 on the side of the client, against no
-service: the command `bellman-matsya docs` of the amendment's §2, which lists the
+"""The client's acceptance file of the user guide and the orientation,
+against no service: the command `bellman-matsya docs`, which lists the
 pages of the user guide installed with the client, prints one page, every
 page or the folder that holds them, and refuses a page it does not hold;
 with `--online`, which reads a page or every page from the client's public
@@ -45,7 +45,7 @@ THREE_PARTS = (
 
 # `new_machine`, a machine on which the client was never used and from which
 # no request can be sent, is a fixture of conftest.py, which the tests of
-# AMD-MAT-021 share
+# the personal key share
 
 
 def _pages() -> list[tuple[str, Path]]:
@@ -236,7 +236,7 @@ def test_item_5_matsya_alone_prints_the_orientation_with_and_without_a_saved_tok
         "",
         "No Matsya token is saved on this machine; `bellman-matsya configure` saves it.",
         # the line on the personal Anthropic key that follows the Matsya
-        # token's line (AMD-MAT-021 §2.5)
+        # token's line
         "No personal Anthropic key is selected; new jobs and questions use the service's key, and a "
         "reply that would continue a job run with a personal key is refused until one is selected.",
         "",

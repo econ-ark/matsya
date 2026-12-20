@@ -1,7 +1,7 @@
-"""The acceptance file of AMD-MAT-013 on the side of the client: the four
-commands of a project folder of the amendment's §3, `bellman-matsya project init`,
+"""The client's acceptance file of a project folder: the four commands of a
+project folder, `bellman-matsya project init`,
 `submit`, `status` and `pull`, and the orientation `bellman-matsya` prints in a
-project folder (AMD-MAT-015 §2). Against the stand-in of the service:
+project folder. Against the stand-in of the service:
 `init` writes `.bellman-matsya/project.json` and `.bellman-matsya/README.md`, names the
 session after the folder and writes or prints the paragraph for a local
 model; `submit` appends `economics.md` only when its digest has changed and
@@ -13,7 +13,11 @@ the declaration as it was (item 2); and the refusals, each one sentence with
 exit status 2. Against the service of the test configuration, with the
 scripted caller: `init`, `submit`, `status` and `pull --replace` on a folder
 of one stage (item 1). A sixth test runs the project commands by the
-installed command reference (item 5); item 6 is the client's suite."""
+installed command reference (item 5); item 6 is the client's suite. The
+last three tests hold a stage's methods addition,
+`stages/<key>/methods.bl` or `stages/<key>/methods.<variant>.bl`, in a
+starting declaration and in a job's model folder, and refuse a methods file
+in YAML."""
 
 from __future__ import annotations
 
@@ -25,8 +29,18 @@ from pathlib import Path
 import pytest
 
 import bellman_matsya
-from conftest import MODEL_PROSE, NOTE, QUESTION, STAGE
+from conftest import (
+    AGREEING,
+    MODEL_PROSE,
+    NOTE,
+    QUESTION,
+    STAGE,
+    cycle_record,
+    job_record,
+    products_of,
+)
 from bellman_matsya import project
+from bellman_matsya.client import MatsyaError, _folder_texts
 
 TIME = re.compile(r"^\d\d:\d\d:\d\d  ")
 JOB = r"^Job ([0-9a-f]{32}): (?:queued|running)$"
@@ -38,6 +52,9 @@ ECONOMICS = (
 # the page that explains a stage, which a job neither reads nor writes
 STAGE_PAGE = "The stage `example` moves the resources x to the decision unchanged.\n"
 PERIOD = "!period\nname: main\nstages:\n  - example\n"
+# a named alternative of the methods of `example`, in the form of
+# applications/buffer-stock/declaration/stages/natural/methods.argmax.bl
+VARIANT = "@methods: example\n\npolicy.method : !argmax\n"
 # the service's libraries warn of their own deprecations under Python 3.14;
 # a warning of the client is still shown
 pytestmark = [
@@ -505,11 +522,10 @@ def test_pull_into_writes_the_model_folder_and_leaves_the_declaration(
         f"household · stage · version 1 · job 1 · not_converged ({ended}), session {session_id}",
         "The job ended not_converged, with the reason cycle_limit_reached.",
         "The returned declaration files are provisional; the job did not establish convergence.",
-        "Wrote 6 files to bellman-matsya-output/job-1:",
+        "Wrote 5 files to bellman-matsya-output/job-1:",
         "  economics.md",
         "  report.md",
         "  declaration/stages/example/example.bl",
-        "  declaration/stages/example/methods.yml",
         "  declaration/stages/example/example.md",
         "  record.json",
         "declaration/ was not written.",
@@ -518,7 +534,6 @@ def test_pull_into_writes_the_model_folder_and_leaves_the_declaration(
     assert sorted(written) == [
         "declaration/stages/example/example.bl",
         "declaration/stages/example/example.md",
-        "declaration/stages/example/methods.yml",
         "economics.md",
         "record.json",
         "report.md",
@@ -630,3 +645,41 @@ def test_the_command_reference_drives_one_project_run(stand_in, run, tmp_path, m
     assert pulled["into"] == "bellman-matsya-output/job-1"
     assert {"economics.md", "report.md", "record.json"}.issubset(pulled["written"])
     assert (folder / "bellman-matsya-output" / "job-1" / "record.json").exists()
+
+
+def _returned(files: dict[str, str]) -> dict:
+    """A job in the products view whose one cycle wrote `files`."""
+    cycle = cycle_record(1, files, judging=AGREEING, round_trip={}, difference=None, note_open=False)
+    return {"id": "f" * 32, "result": products_of(job_record("converged", "agreement", [cycle]))}
+
+
+def test_a_methods_addition_and_its_variant_are_held_in_the_starting_declaration() -> None:
+    """A project folder's addition and named alternative are sent under
+    their paths within `declaration/`."""
+    assert [
+        project.declaration_name(path)
+        for path in ("stages/example/methods.bl", "stages/example/methods.argmax.bl")
+    ] == ["stages/example/methods.bl", "stages/example/methods.argmax.bl"]
+
+
+def test_a_methods_file_in_yaml_is_refused_with_the_name_of_the_addition() -> None:
+    """A project folder's `stages/<key>/methods.yml`, with or without a
+    variant, and a returned one are refused, and each refusal names the
+    addition that replaces it."""
+    for path in ("stages/example/methods.yml", "stages/example/methods.egm.yaml"):
+        with pytest.raises(
+            ValueError, match=re.escape("addition declaration/stages/example/methods.bl")
+        ):
+            project.declaration_name(path)
+    returned = _returned({"example.bl": STAGE, "stages/example/methods.yml": "policy: !egm\n"})
+    with pytest.raises(MatsyaError, match=re.escape("addition stages/example/methods.bl")):
+        _folder_texts(returned)
+
+
+def test_a_returned_variant_of_the_methods_is_placed_beside_its_stage_file() -> None:
+    """A named alternative of a stage's methods, returned under its path
+    `stages/<key>/methods.<variant>.bl`, is written in that stage's folder."""
+    name = "stages/example/methods.argmax.bl"
+    texts = _folder_texts(_returned({"example.bl": STAGE, name: VARIANT}))
+    assert texts[f"declaration/{name}"] == VARIANT
+    assert texts["declaration/stages/example/example.bl"] == STAGE

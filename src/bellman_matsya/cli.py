@@ -13,6 +13,7 @@ spec 0.3 from a terminal and prints the user guide installed with it:
                              [--model-key KEY --source-cluster CLUSTER] [--formulation TEXT]
     bellman-matsya job submit --session <session> --target {stage,period,trellis,recipe}
                       [--max-cycles N] [--force] [--configuration-id ID] [--formulation TEXT]
+    bellman-matsya job submit-prepared <prepared-inputs file> [--delivery-id ID]
     bellman-matsya job status <job>
     bellman-matsya job wait <job> [--interval SECONDS]
     bellman-matsya job files <job> <folder> [--all-iterates] [--overwrite]
@@ -25,7 +26,10 @@ spec 0.3 from a terminal and prints the user guide installed with it:
     bellman-matsya session select <session> <job>
     bellman-matsya session select <session> --none
     bellman-matsya ask <session> "<question>" [--stage-file PATH] [--index-digest DIGEST]
-                                      [--follow FOLDER] [--configuration-id ID]
+                                      [--follow FOLDER | --no-wait] [--delivery-id ID]
+                                      [--configuration-id ID]
+    bellman-matsya turn status <session> <turn>
+    bellman-matsya turn wait <session> <turn> [--interval SECONDS]
     bellman-matsya project init [<folder>]
     bellman-matsya project submit [--target {stage,period,trellis,recipe}] [--max-cycles N]
                                   [--configuration-id ID]
@@ -33,6 +37,7 @@ spec 0.3 from a terminal and prints the user guide installed with it:
     bellman-matsya project pull [<job>] [--replace | --into [SUBFOLDER]]
     bellman-matsya configuration publish <folder>
     bellman-matsya configuration set-default <id>
+    bellman-matsya configuration effective [--session <session>] [--configuration-id ID]
 
 `job submit <file>` keeps the file, text in UTF-8, in a session, new and
 named after the file unless `--session` names one, as an entry of the kind
@@ -40,21 +45,21 @@ named after the file unless `--session` names one, as an entry of the kind
 job from it; `--no-session` sends the file as the job's source instead, a
 description or with `--paper` a paper. A PDF, known by its name or its first
 bytes, is refused by `job submit` and `session add` before any request, with
-exit status 2 and the sentence `PDF_REFUSAL` (AMD-MAT-012 §2). Every job
+exit status 2 and the sentence `PDF_REFUSAL`. Every job
 names its target, the level of the declaration it returns, `stage`,
-`period`, `trellis` or `recipe` (AMD-MAT-011 §3):
+`period`, `trellis` or `recipe`:
 `job submit` requires `--target`, and without it, or with another word, the
 command is refused with exit status 2 before any request, argparse printing
 the four words in the command's usage line. A job of a session is printed
 with the text of its label, such as "Household with firms · trellis ·
 version 2 · job 7 · converged": the session's name, the job's target, the
 version of its text the job read, the job's number among the session's jobs
-and its state (AMD-MAT-008 §2); a job of no session is printed with its
+and its state; a job of no session is printed with its
 target and its state, such as "trellis · converged". A job that has ended is
 printed with the first two headings of its report, the label with the
 identifiers and the status sentence; `job files` writes its model folder and
-report (AMD-MAT-010 §§4 and 5), and `ask --follow` waits for the job a turn
-started and writes its folder (AMD-MAT-009 §5). Every command but
+report, and `ask --follow` waits for the job a turn
+started and writes its folder. Every command but
 `configure` and `docs` takes `--json`, which prints the service's JSON
 answer as it arrived, for `job submit` the job's and for `ask` the turn's,
 and for a `project` command the answer the client composes (below);
@@ -67,7 +72,7 @@ user guide is installed, the version of the client it describes, the
 commands that print it and the one that upgrades the client, and whether a
 Matsya token is saved; `docs` lists the guide's pages and prints them as
 they are installed or, with `--online`, as the client's public repository
-holds them today (AMD-MAT-015 §2). A command run at the first use of the
+holds them today. A command run at the first use of the
 client on a machine, with no configuration file and BELLMAN_MATSYA_TOKEN unset,
 first prints two lines that send an assistant working for the user to the guide;
 `bellman-matsya` alone, `docs` and `--help` need no Matsya token and do not print
@@ -78,10 +83,23 @@ A job or a question names a published configuration with
 job's full answer as `job.json` for any state of the job; `configuration
 publish` sends a checked configuration folder and `configuration
 set-default` changes the default, both refused by the service for a user
-without administrator permission (AMD-MAT-020 §§2–3).
+without administrator permission.
+
+`job submit-prepared` submits a job from a prepared-inputs file, the exact
+inputs a user reviewed, with the number of the last session entry reviewed
+(`client.read_prepared_inputs` defines the file), only to a service whose
+index answer names the capability `capture_at_acceptance`, and the service
+then fixes the job's source material when it accepts it. `ask --no-wait`
+prints the turn's identifier as soon as the service accepts the question,
+and `turn status` and `turn wait` read the turn later by its identifier;
+`ask --delivery-id` names a delivery, so that a repeated request returns
+the turn asked under it. `configuration effective` prints the service
+address, the configuration, the session and the sources of the Matsya
+token and the personal key, without either secret (specification 0.6,
+unit G1).
 
 `project` works on a project folder, a model folder that remembers its
-session in `.bellman-matsya/project.json` (AMD-MAT-013 §§2 and 3, `bellman_matsya.project`):
+session in `.bellman-matsya/project.json` (`bellman_matsya.project`):
 `init` makes the folder a project, `submit` sends `economics.md` when it has
 changed and the files of `declaration/` as a job's starting declaration,
 `status` prints the session with the questions awaiting a reply, and `pull`
@@ -92,11 +110,10 @@ the dictionary the function of `bellman_matsya.project` returns. A command the
 client does not carry out, such as one run in a folder that is no project,
 is refused with one sentence and exit status 2, before any request. In a
 project folder, `bellman-matsya` alone adds the folder's session, its latest job's
-label and the questions awaiting a reply to the orientation (AMD-MAT-015
-§2).
+label and the questions awaiting a reply to the orientation.
 
 A registered holder of a Matsya token may add a personal Anthropic API key
-once the Matsya token is configured, never in its place (AMD-MAT-021 §2).
+once the Matsya token is configured, never in its place.
 `configure --set-anthropic-key` asks for the key at a prompt that does not
 show it and saves it in an owner-only file, `configure --clear-anthropic-key`
 removes it, and a nonempty BELLMAN_MATSYA_ANTHROPIC_KEY supplies a key
@@ -146,6 +163,8 @@ from bellman_matsya.client import (
     _item,
     _report_sections,
     check_folder,
+    effective_configuration,
+    read_prepared_inputs,
     is_pdf,
     available_writing_files,
     key_destination_allowed,
@@ -183,13 +202,12 @@ PASSAGE_EXCERPT = 600
 TURN_INTERVAL = 2.0
 JOB_INTERVAL = 5.0
 # what is printed of a running job whose cancellation was requested
-# (AMD-MAT-008 §4)
 CANCEL_REQUESTED = (
     "Its cancellation was requested: the job stops before its next call to the "
     "language-model provider, and a call already sent finishes and is charged."
 )
 # what Matsya is and its three parts, in the words of the summary of the user
-# guide's page `index.md`, which the orientation prints (AMD-MAT-015 §2)
+# guide's page `index.md`, which the orientation prints
 ABOUT = (
     "Matsya turns an economist's description of a dynamic model, or a paper, into a "
     "declaration in Bellman-SYM, Project Bellman's language for staged Bellman problems, "
@@ -200,23 +218,22 @@ ABOUT = (
     "service's conversation side, which answers one question at a time."
 )
 # the command that upgrades the client and the guide installed with it, which
-# the orientation prints (AMD-MAT-015 §2)
+# the orientation prints
 UPGRADE = (
     "python -m pip install --force-reinstall "
     "git+https://github.com/econ-ark/matsya.git"
 )
 # the two lines a command prints first at the first use of the client on a
-# machine (AMD-MAT-015 §2)
+# machine
 FIRST_USE = (
     "This is the first use of bellman-matsya on this machine.\n"
     "An assistant working for the user reads the guide first: bellman-matsya docs --all"
 )
 # the line printed for new work that the service ran with the holder's
 # personal Anthropic key, and by `job status` and `job wait` for such a job
-# (AMD-MAT-021 §2.5)
 CREDENTIAL_LINE = "Credential: your Anthropic API key"
 # the refusal of `configure --set-anthropic-key` on a machine with no Matsya
-# token (AMD-MAT-021 §2.1)
+# token
 NO_TOKEN_FOR_KEY = (
     "Error: no Matsya token is configured. A personal Anthropic key is an addition to a Matsya "
     "token, not a substitute for it: save the Matsya token the service's administrator gave you "
@@ -224,7 +241,7 @@ NO_TOKEN_FOR_KEY = (
 )
 # the refusals of a key that is empty or holds a character an HTTP header
 # does not allow: a selected key, by its source, and a key entered at the
-# prompt of `configure --set-anthropic-key` (AMD-MAT-021 §2.2)
+# prompt of `configure --set-anthropic-key`
 VARIABLE_KEY_REFUSAL = (
     "Error: the personal Anthropic key in BELLMAN_MATSYA_ANTHROPIC_KEY is empty or contains a "
     "space, a line break or another character that an HTTP header does not allow; set the "
@@ -245,8 +262,8 @@ ENTERED_KEY_REFUSAL = (
 KEY_PROMPT = "Enter your Anthropic API key (it is not shown): "
 # the orientation's line on the credential the next job, question or reply
 # uses, in its three states, checked in this order, and the sentence added
-# when a key is selected and the service address would not receive it
-# (AMD-MAT-021 §2.5); `configure --set-anthropic-key` prints the same
+# when a key is selected and the service address would not receive it;
+# `configure --set-anthropic-key` prints the same
 # sentence after it saves a key at such an address
 KEY_FROM_VARIABLE = (
     "The environment variable `BELLMAN_MATSYA_ANTHROPIC_KEY` is set; new jobs, questions and "
@@ -385,8 +402,7 @@ def _step_text(progress: dict[str, Any] | None) -> str:
 def _reporter(stream: Any, hidden: Callable[[str], str]) -> Callable[[dict[str, Any]], None]:
     """The function that prints a job's or a turn's state, step and cycle
     whenever they change while the command waits, each line passed through
-    `hidden`, the client's mask of the Matsya token and the personal key
-    (AMD-MAT-021 §2.5)."""
+    `hidden`, the client's mask of the Matsya token and the personal key."""
 
     def report(answer: dict[str, Any]) -> None:
         if answer.get("state") in ("queued", "running"):
@@ -439,9 +455,9 @@ def _search_lines(found: dict[str, Any]) -> list[str]:
 
 
 def _label_text(job: dict[str, Any]) -> str | None:
-    """The text of a job's label (AMD-MAT-008 §2), as the service gives it,
+    """The text of a job's label, as the service gives it,
     such as "Household with firms · trellis · version 2 · job 7 · converged",
-    the job's target after the session's name (AMD-MAT-011 §3), or None
+    the job's target after the session's name, or None
     when the record carries no label."""
     label = job.get("label")
     text = label.get("text") if isinstance(label, dict) else None
@@ -459,10 +475,10 @@ def _job_name(job: dict[str, Any]) -> str:
 def _label_lines(job: dict[str, Any]) -> list[str]:
     """The line of a job's label that begins its printed form. The label of
     a job of no session is its target and its state, such as "trellis ·
-    queued" (AMD-MAT-011 §3), and is printed as its own line; a label that
+    queued", and is printed as its own line; a label that
     is the job's state alone, that of a job of no session whose request
-    names no target, which a job created before AMD-MAT-011 is, adds no
-    line, since the next line states the state."""
+    names no target (a job created before requests named a target), adds
+    no line, since the next line states the state."""
     text = _label_text(job)
     return [text] if text and text != job.get("state") else []
 
@@ -471,7 +487,7 @@ def _job_lines(job: dict[str, Any]) -> list[str]:
     """A job for a person. A job that has ended with a record is printed
     with the content of the first two headings of its report, the text of
     its label with the identifiers of the job and its session, and the
-    status sentence (AMD-MAT-010 §5), then its questions and the command
+    status sentence, then its questions and the command
     that writes its model folder; any other job with the text of its label,
     then its state."""
     if job.get("state") in JOB_FINAL_STATES and isinstance(job.get("result"), dict):
@@ -682,8 +698,8 @@ def _turn_lines(turn: dict[str, Any]) -> list[str]:
 
 
 def _job_started(turn: dict[str, Any]) -> dict[str, Any] | None:
-    """The job a finished turn started from its session, `{"id", "label"}`
-    (AMD-MAT-009 §3), or None."""
+    """The job a finished turn started from its session, `{"id", "label"}`,
+    or None."""
     result = (turn.get("record") or {}).get("result") or {}
     started = result.get("job_started")
     return started if isinstance(started, dict) and started.get("id") else None
@@ -691,8 +707,7 @@ def _job_started(turn: dict[str, Any]) -> dict[str, Any] | None:
 
 def _started_line(started: dict[str, Any]) -> str:
     """The line `ask` prints for the job a turn started: its number, the
-    version of the session's text it was built from and its identifier
-    (AMD-MAT-009 §5)."""
+    version of the session's text it was built from and its identifier."""
     job_id = started.get("id")
     label = started.get("label") if isinstance(started.get("label"), dict) else {}
     number, revision = label.get("number"), label.get("revision")
@@ -738,10 +753,11 @@ def _credential_lines(
     client: MatsyaClient, args: argparse.Namespace, work: dict[str, Any], kind: str
 ) -> list[str]:
     """The line on the credential of new work, a job or a turn, that the
-    client sent with a personal Anthropic key (AMD-MAT-021 §2.5):
+    client sent with a personal Anthropic key:
     `CREDENTIAL_LINE` when the work's `credential_source` is `client`.
     When the field is absent or `service`, as from a service built before
-    the amendment, which ignores the key, no line is added, and the refusal
+    personal keys were accepted, which ignores the key, no line is added,
+    and the refusal
     that the command prints on standard error after its usual lines, with
     exit status 1, is kept in `args.credential_refusal`: the service
     accepted the work under its own key, and a job can be cancelled. Both
@@ -769,13 +785,13 @@ def _credential_lines(
 def _status_credential(job: dict[str, Any]) -> list[str]:
     """`CREDENTIAL_LINE` for a job whose `credential_source` is `client`,
     which `job status` and `job wait` print; nothing for a job run with the
-    service's key (AMD-MAT-021 §2.5)."""
+    service's key."""
     return [CREDENTIAL_LINE] if job.get("credential_source") == "client" else []
 
 
 def _job_submit(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
     # the target, which the parser requires, is sent in every form of the
-    # request (AMD-MAT-011 §3)
+    # request
     options = {
         "target": args.target,
         "max_cycles": args.max_cycles,
@@ -816,7 +832,6 @@ def _job_submit(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
         ] + credential
     entry = listing.get("entry") or {}
     # a paper is an entry of the kind paper, which the line names
-    # (AMD-MAT-012 §2)
     marked = " (paper)" if entry.get("kind") == "paper" else ""
     return [
         f"Session {listing.get('id')}: {listing.get('name')}",
@@ -825,6 +840,47 @@ def _job_submit(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
         _kept_line(listing.get("id")),
         *credential,
     ]
+
+
+def _job_submit_prepared(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
+    """Submit the job of a prepared-inputs file (`client.submit_prepared`)
+    and print the file's session, reviewed entry and target, each file sent
+    with its path and digest, the job, and the history the service fixed at
+    acceptance; with `--json`, the answer `submit_prepared` returns
+    (specification 0.6, unit G1). A file the client cannot read or that is
+    no prepared-inputs file is refused as a command's unreadable file is."""
+    try:
+        prepared = read_prepared_inputs(args.file)
+    except OSError as error:
+        raise CommandError(f"cannot read {args.file}: {error.strerror or error}") from None
+    except ValueError as error:
+        raise CommandError(str(error)) from None
+    args.answer = answer = client.submit_prepared(prepared, delivery_id=args.delivery_id)
+    job = answer["job"]
+    lines = [
+        f"Prepared inputs of {args.file}: session {answer['session']}, reviewed through entry "
+        f"{answer['reviewed_through']}, target {answer['target']}",
+        f"Starting declaration: {_count(len(answer['files']), 'file')}",
+    ]
+    lines += [
+        f"  {held['path'] or held['name']} as {held['name']}, SHA-256 {held['sha256']}"
+        for held in answer["files"]
+    ]
+    lines.append(f"Job {job.get('id')}: {job.get('state')}")
+    if job.get("repeated"):
+        lines.append(
+            f"The service already holds delivery {args.delivery_id} as this job; nothing was "
+            "submitted again."
+        )
+    if job.get("reviewed_through") is not None:
+        entries = ", ".join(str(number) for number in job.get("entry_numbers") or [])
+        lines.append(
+            f"The service fixed session {answer['session']} through entry "
+            f"{job['reviewed_through']} at acceptance: version {job.get('revision')} of its "
+            f"text, entries {entries}."
+        )
+    lines.append(f"Follow it with: bellman-matsya job wait {job.get('id')}")
+    return lines + _credential_lines(client, args, job, "job")
 
 
 def _job_status(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
@@ -855,7 +911,7 @@ def _job_files(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
 def _job_export(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
     """Save the job's full answer as `job.json` in the folder, for any state
     of the job, and print the path written; with `--json`, the full answer
-    is printed as it arrived (AMD-MAT-020 §3)."""
+    is printed as it arrived."""
     job = client.export_job(args.job_id, args.folder, overwrite=args.overwrite)
     held = f"Wrote {Path(args.folder) / EXPORT_FILE}: job {job.get('id')}, {job.get('state')}"
     if job.get("error"):
@@ -880,7 +936,7 @@ def _session_add(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
     """Append an entry and print it, with the preparation attempt a reply
     started. A `user` entry with `--replies-to` carries a held personal
     key, and the attempt it scheduled, unless the delivery was repeated, is
-    new work whose credential is checked (AMD-MAT-021 §2.5)."""
+    new work whose credential is checked."""
     text = None if args.kind == "acceptance" else _entry_text(args.file)
     answer = client.add_entry(
         args.session_id,
@@ -910,17 +966,60 @@ def _session_select(client: MatsyaClient, args: argparse.Namespace) -> list[str]
     return _selection_lines(client.select_job(args.session_id, job_id))
 
 
+def _turn_started_lines(turn: dict[str, Any], session_id: str) -> list[str]:
+    """A turn the service accepted, printed by `ask --no-wait` before it has
+    run: its identifier, state and question entry, and the commands that
+    read it later (specification 0.6, unit G1)."""
+    turn_id = turn.get("id")
+    repeated = "; this delivery was received before" if turn.get("repeated") else ""
+    return [
+        f"Turn {turn_id}: {turn.get('state')}, question entry {turn.get('question')} of "
+        f"session {session_id}{repeated}",
+        f"Read its state with: bellman-matsya turn status {session_id} {turn_id}",
+        f"Wait for its answer with: bellman-matsya turn wait {session_id} {turn_id}",
+    ]
+
+
+def _turn_status(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
+    """A turn read by its identifier, as `ask` prints it once it has ended,
+    or its state before then (specification 0.6, unit G1)."""
+    turn = client.turn(args.session_id, args.turn_id)
+    return _turn_lines(turn) + _status_credential(turn)
+
+
+def _turn_wait(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
+    """Wait for a turn read by its identifier until it has ended, printing
+    its step, and print it as `ask` does (specification 0.6, unit G1)."""
+    report = _reporter(sys.stderr if args.json else sys.stdout, client._hidden)
+    turn = client.wait_turn(args.session_id, args.turn_id, interval=args.interval, on_change=report)
+    return _turn_lines(turn) + _status_credential(turn)
+
+
 def _ask(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
     """Ask one question and print the answer; with `--follow`, wait for the
     job the turn started, as `job wait` does, and write its model folder, as
-    `job files` does (AMD-MAT-009 §5). The folder is checked before the
+    `job files` does. The folder is checked before the
     question is sent, so that a folder that is not empty refuses the command
     before any request. A question sent with a personal Anthropic key is
     followed by the turn's credential line; when the service ran the turn
     under its own key, the command prints its usual lines, the followed
     job's among them, and then reports that the service accepted the turn
-    under its own key (AMD-MAT-021 §2.5). The job's lines name its
+    under its own key. The job's lines name its
     credential as `job wait` names it."""
+    if args.no_wait:
+        # the turn's identifier is printed as soon as the service accepts
+        # the question (specification 0.6, unit G1)
+        started = client.start_turn(
+            args.session_id,
+            args.question,
+            stage_file_path=args.stage_file,
+            index_digest=args.index_digest,
+            delivery_id=args.delivery_id,
+            configuration_id=args.configuration_id,
+        )
+        return _turn_started_lines(started, args.session_id) + _credential_lines(
+            client, args, started, "turn"
+        )
     if args.follow is not None:
         check_folder(args.follow)
     stream = sys.stderr if args.json else sys.stdout
@@ -930,6 +1029,7 @@ def _ask(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
         args.question,
         stage_file_path=args.stage_file,
         index_digest=args.index_digest,
+        delivery_id=args.delivery_id,
         interval=TURN_INTERVAL if args.interval is None else args.interval,
         on_change=report,
         configuration_id=args.configuration_id,
@@ -960,7 +1060,7 @@ def _ask(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
     return lines
 
 
-# -- the project folder (AMD-MAT-013 §3)
+# -- the project folder
 
 
 def _count(number: int, noun: str) -> str:
@@ -1034,7 +1134,7 @@ def _project_submit(client: MatsyaClient, args: argparse.Namespace) -> list[str]
     """Whether `economics.md` was appended, the starting declaration and
     the files left out of it, the target and where it was read, then the
     job's label and the line that follows the job, and for a job sent with
-    a personal Anthropic key its credential line (AMD-MAT-021 §2.5)."""
+    a personal Anthropic key its credential line."""
     answer = _project_answer(
         args,
         project.submit,
@@ -1152,8 +1252,8 @@ def _project_pull(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
 
 
 def _project_orientation(folder: Path) -> list[str]:
-    """In a project folder, the paragraph the orientation adds (AMD-MAT-015
-    §2): the folder's session and service, its latest job by the text of
+    """In a project folder, the paragraph the orientation adds:
+    the folder's session and service, its latest job by the text of
     its label, and each question awaiting a reply with the command that
     answers it, read with one request to the service the client is
     configured for; where the session cannot be read, the reason. Outside a
@@ -1200,7 +1300,7 @@ def _project_orientation(folder: Path) -> list[str]:
     return lines
 
 
-# -- the configurations (AMD-MAT-020 §§2 and 3)
+# -- the configurations
 
 
 def _configuration_publish(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
@@ -1217,6 +1317,52 @@ def _configuration_publish(client: MatsyaClient, args: argparse.Namespace) -> li
         "The default is unchanged. Select this configuration for a job with "
         f"--configuration-id {identity}, or make it the default with: "
         f"bellman-matsya configuration set-default {identity}",
+    ]
+
+
+def _configuration_effective(client: MatsyaClient, args: argparse.Namespace) -> list[str]:
+    """Print the configuration new work would run under
+    (`client.effective_configuration`): the service address and where it
+    comes from, where the Matsya token comes from, the configuration ID, the
+    session, named by `--session` or read from the project folder this
+    command runs in, and the source of the personal key, with neither the
+    Matsya token nor the key; with `--json`, the answer that function
+    returns (specification 0.6, unit G1)."""
+    session, source = args.session, "--session"
+    if session is None and os.path.lexists(Path.cwd() / project.PROJECT_FILE):
+        held = project.read_project(Path.cwd())
+        # a folder's session is reported only for the service the client is
+        # configured for, as every project command requires
+        project.check_server(client, held)
+        session, source = held["session"], project.PROJECT_FILE
+    args.answer = report = effective_configuration(
+        client, session=session, session_source=source, configuration_id=args.configuration_id
+    )
+    version = f", bellman-matsya {report['service_version']}" if report["service_version"] else ""
+    if report["configuration_source"] == "named":
+        configuration = f"{report['configuration_id']}, named with --configuration-id"
+    else:
+        configuration = (
+            f"{report['configuration_id']}, version {report['configuration_version']}, "
+            "the service's default"
+        )
+    return [
+        f"Service: {report['server']} (from {report['server_source']}){version}",
+        "Matsya token: "
+        + (f"set (from {report['token_source']})" if report["token_source"] else "none saved"),
+        f"Configuration: {configuration}",
+        "Session: "
+        + (f"{report['session']} (from {report['session_source']})" if report["session"] else "none"),
+        "Anthropic key: "
+        + (
+            "none; the service's own key is used"
+            if not report["key_source"]
+            else f"your personal key (from {report['key_source']}), which the client does not "
+            f"send to {report['server']}, so new work is refused before any request"
+            if report["credential"] == "refused"
+            else f"your personal key (from {report['key_source']})"
+        ),
+        "Capabilities: " + (", ".join(report["capabilities"]) or "none named by the service"),
     ]
 
 
@@ -1237,7 +1383,7 @@ def _configuration_set_default(client: MatsyaClient, args: argparse.Namespace) -
 def _key_line() -> str:
     """The orientation's line after its Matsya-token line, which names the
     credential that the next job, question or reply uses and never prints a
-    key (AMD-MAT-021 §2.5). Exactly one of three states applies, checked in
+    key. Exactly one of three states applies, checked in
     this order: BELLMAN_MATSYA_ANTHROPIC_KEY is set and nonempty; a key is
     saved; no key is selected. When a key is selected and the selected
     service address fails `key_destination_allowed`, the line adds that the
@@ -1262,7 +1408,7 @@ def _key_line() -> str:
 
 
 def _orientation_lines() -> list[str]:
-    """What `bellman-matsya` alone prints, in Markdown (AMD-MAT-015 §2): what Matsya
+    """What `bellman-matsya` alone prints, in Markdown: what Matsya
     is and its three parts, in the words of the user guide's page
     `index.md`; the folder where the guide is installed, the version of the
     client whose commands it describes, the commands that print it as
@@ -1270,7 +1416,7 @@ def _orientation_lines() -> list[str]:
     command that upgrades the client; whether a Matsya token is saved on
     this machine, never the Matsya token itself, and on the next line the
     credential that the next job, question or reply uses, never a key
-    (`_key_line`, AMD-MAT-021 §2.5); in a project folder, the folder's
+    (`_key_line`); in a project folder, the folder's
     session, its latest job and the questions awaiting a reply
     (`_project_orientation`); and the command that lists the commands."""
     saved = token_file()
@@ -1317,7 +1463,7 @@ def _page_argument(value: str) -> str:
 
 
 def _docs_lines(args: argparse.Namespace) -> list[str]:
-    """What `bellman-matsya docs` prints (AMD-MAT-015 §2): with `--path`, the folder
+    """What `bellman-matsya docs` prints: with `--path`, the folder
     that holds the pages; with `--all`, every page in order, each after a
     line naming its file; one page by its name; or, with no page named, one
     line for each page, its name and its title. A page is printed in
@@ -1375,7 +1521,7 @@ def _run_configure() -> None:
 
 
 def _set_anthropic_key() -> None:
-    """`configure --set-anthropic-key` (AMD-MAT-021 §§2.1 and 2.2). A
+    """`configure --set-anthropic-key`. A
     personal key is an addition to a Matsya token: without a configured
     Matsya token, saved by `configure` or set in BELLMAN_MATSYA_TOKEN, the
     command prints `NO_TOKEN_FOR_KEY` and exits with status 1, before any
@@ -1432,7 +1578,7 @@ def _set_anthropic_key() -> None:
 
 
 def _clear_anthropic_key() -> None:
-    """`configure --clear-anthropic-key` (AMD-MAT-021 §2.2): delete the file
+    """`configure --clear-anthropic-key`: delete the file
     of a saved personal key, which needs no Matsya token, since it only
     removes a value; print whether a saved key was removed and which key the
     next job or question uses."""
@@ -1458,7 +1604,7 @@ def _clear_anthropic_key() -> None:
 def _selected_key() -> str | None:
     """The personal Anthropic key the command sends, BELLMAN_MATSYA_ANTHROPIC_KEY
     when it is set and nonempty, else the saved key, without its
-    surrounding whitespace, or None (AMD-MAT-021 §2.2). A selected key that
+    surrounding whitespace, or None. A selected key that
     is empty or holds a character an HTTP header does not allow is refused
     with the sentence that names its source and the remedy, and exit status
     1, before the client is built; the key is not shown."""
@@ -1627,8 +1773,7 @@ def _build_parser() -> argparse.ArgumentParser:
         ),
     )
     # required, so that the parser refuses a job without a target with exit
-    # status 2 and prints the four words in the usage line (AMD-MAT-011 §3,
-    # AAS's answer to Q-M18)
+    # status 2 and prints the four words in the usage line
     submit.add_argument(
         "--target",
         required=True,
@@ -1641,7 +1786,7 @@ def _build_parser() -> argparse.ArgumentParser:
             "and the recipe spec.yml"
         ),
     )
-    # the mark of a paper, sent as its text (AMD-MAT-012 §2)
+    # the mark of a paper, sent as its text
     submit.add_argument(
         "--paper",
         action="store_true",
@@ -1699,6 +1844,24 @@ def _build_parser() -> argparse.ArgumentParser:
         help="the model to write when the source states several; at most 500 characters",
     )
     submit.set_defaults(handler=_job_submit)
+    prepared = job_commands.add_parser(
+        "submit-prepared",
+        parents=[shared],
+        help=(
+            "start a job from a prepared-inputs file: the session, the last entry reviewed, the "
+            "target and the starting declaration as reviewed; the service fixes the job's source "
+            "material when it accepts the job"
+        ),
+    )
+    prepared.add_argument("file", help="the prepared-inputs file, JSON in UTF-8")
+    prepared.add_argument(
+        "--delivery-id",
+        help=(
+            "a name of at most 64 characters; the same request sent again with it returns the "
+            "job submitted and creates no second one"
+        ),
+    )
+    prepared.set_defaults(handler=_job_submit_prepared)
     status = job_commands.add_parser("status", parents=[shared], help="a job's state")
     status.add_argument("job_id", metavar="job")
     status.set_defaults(handler=_job_status)
@@ -1849,9 +2012,39 @@ def _build_parser() -> argparse.ArgumentParser:
             "service's default configuration"
         ),
     )
+    ask.add_argument(
+        "--no-wait",
+        action="store_true",
+        help=(
+            "print the turn's identifier as soon as the service accepts the question, without "
+            "waiting for the answer; turn status and turn wait read it later"
+        ),
+    )
+    ask.add_argument(
+        "--delivery-id",
+        help="a name of at most 64 characters; a repeated request with it returns the turn asked",
+    )
     ask.set_defaults(handler=_ask)
 
-    # the project folder (AMD-MAT-013 §3), whose commands print with --json
+    turn = commands.add_parser("turn", help="read a turn of conversation mode by its identifier")
+    turn_commands = turn.add_subparsers(dest="turn_command", metavar="<turn command>", required=True)
+    turn_status = turn_commands.add_parser(
+        "status", parents=[shared], help="a turn's state, and its answer once it has ended"
+    )
+    turn_status.add_argument("session_id", metavar="session")
+    turn_status.add_argument("turn_id", metavar="turn")
+    turn_status.set_defaults(handler=_turn_status)
+    turn_wait = turn_commands.add_parser(
+        "wait", parents=[shared], help="wait until a turn has ended, and print its answer"
+    )
+    turn_wait.add_argument("session_id", metavar="session")
+    turn_wait.add_argument("turn_id", metavar="turn")
+    turn_wait.add_argument(
+        "--interval", type=float, default=2.0, help="seconds between two requests (default 2)"
+    )
+    turn_wait.set_defaults(handler=_turn_wait)
+
+    # the project folder, whose commands print with --json
     # the answer the client composes from the folder and the service's answers
     composed = argparse.ArgumentParser(add_help=False)
     composed.add_argument(
@@ -1959,11 +2152,15 @@ def _build_parser() -> argparse.ArgumentParser:
 
     configuration = commands.add_parser(
         "configuration",
-        help="publish a configuration and set the default (administrator operations)",
+        help=(
+            "the configuration new work runs under; publish a configuration and set the default "
+            "(administrator operations)"
+        ),
         description=(
-            "Publish a checked configuration folder to the service under its ID, the digest of "
-            "its manifest, and make a published configuration the default. The service refuses "
-            "both for a Matsya token without administrator permission."
+            "Print the configuration new work runs under, without any secret. Publish a checked "
+            "configuration folder to the service under its ID, the digest of its manifest, and "
+            "make a published configuration the default; the service refuses both for a Matsya "
+            "token without administrator permission."
         ),
     )
     configuration_commands = configuration.add_subparsers(
@@ -1983,6 +2180,25 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     set_default.add_argument("configuration_id", metavar="id", help="the configuration's ID")
     set_default.set_defaults(handler=_configuration_set_default)
+    effective = configuration_commands.add_parser(
+        "effective",
+        parents=[shared],
+        help=(
+            "the service address, configuration, session and key source new work would use, "
+            "without the Matsya token or the key"
+        ),
+    )
+    effective.add_argument(
+        "--session",
+        metavar="SESSION",
+        help="the session to report (default: the project folder's session, when run in one)",
+    )
+    effective.add_argument(
+        "--configuration-id",
+        metavar="ID",
+        help="the configuration a job or a question would name (default: the service's default)",
+    )
+    effective.set_defaults(handler=_configuration_effective)
     return parser
 
 
@@ -1995,8 +2211,10 @@ def _check_configuration_option(parser: argparse.ArgumentParser, value: object) 
 
 def _check_arguments(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
     """Refuse, before any request, the arguments the routes do not accept
-    together, and a file that is a PDF, which the client sends neither as a
-    job's source nor as an entry (`PDF_REFUSAL`, AMD-MAT-012 §2)."""
+    together, a file that is a PDF, which the client sends neither as a
+    job's source nor as an entry (`PDF_REFUSAL`), and a
+    prepared submission's delivery identifier that is not 1 to 64
+    characters long."""
     if args.command == "job" and args.job_command == "submit":
         if args.file is None and args.session is None:
             parser.error("job submit needs a file, a description or a paper, or --session")
@@ -2016,7 +2234,16 @@ def _check_arguments(parser: argparse.ArgumentParser, args: argparse.Namespace) 
             _check_formulation(args.formulation)
         except ValueError as error:
             parser.error(str(error))
+    if args.command == "job" and args.job_command == "submit-prepared":
+        # a delivery identifier the service would refuse is refused before the
+        # index request (specification 0.6, unit G5, decision SG5-17)
+        if args.delivery_id is not None and not 0 < len(args.delivery_id) <= 64:
+            parser.error("--delivery-id is a string of 1 to 64 characters")
     if args.command == "ask":
+        _check_configuration_option(parser, args.configuration_id)
+        if args.no_wait and args.follow is not None:
+            parser.error("--no-wait prints the turn at once and --follow waits for its job; give one")
+    if args.command == "configuration" and args.configuration_command == "effective":
         _check_configuration_option(parser, args.configuration_id)
     if args.command == "configuration" and args.configuration_command == "set-default":
         _check_configuration_option(parser, args.configuration_id)
@@ -2054,6 +2281,11 @@ def _stopped(args: argparse.Namespace) -> str:
             "Stopped waiting. The turn goes on running on the service, and its answer "
             f"is appended to the session: bellman-matsya session show {args.session_id}"
         )
+    if args.command == "turn":
+        return (
+            "Stopped waiting. The turn goes on running on the service: "
+            f"bellman-matsya turn wait {args.session_id} {args.turn_id}"
+        )
     if args.command == "job" and args.job_command == "cancel":
         return (
             "Stopped before the service answered; whether the job was cancelled shows in: "
@@ -2070,7 +2302,7 @@ def _stopped(args: argparse.Namespace) -> str:
 def _masked(client: MatsyaClient | None, text: str) -> str:
     """The text with the Matsya token and the personal Anthropic key
     replaced by `<Matsya token>` and `<Anthropic API key>` once the client
-    is built (AMD-MAT-021 §2.5); a message printed before it holds no
+    is built; a message printed before it holds no
     answer of the service."""
     return text if client is None else client._hidden(text)
 
@@ -2088,8 +2320,8 @@ def main(argv: list[str] | None = None) -> int:
     with a personal Anthropic key that the service accepted under its own
     key is reported on standard error after that output, or after the
     error that ended the command once the service had accepted the work,
-    and the command exits with status 1, or 130 when the user stopped it
-    (AMD-MAT-021 §2.5). Once the client
+    and the command exits with status 1, or 130 when the user stopped it.
+    Once the client
     is built, every line printed for a person and every error pass through
     the client's mask of the Matsya token and the personal key; the JSON
     printed with `--json` is left as it is. With no command, print the
@@ -2140,7 +2372,7 @@ def main(argv: list[str] | None = None) -> int:
         if refusal:
             # an error after the service accepted the work, such as a failed
             # wait for the job a turn started, does not hide work that runs
-            # under the service's key (AMD-MAT-021 §2.5)
+            # under the service's key
             print("\n".join(refusal), file=sys.stderr)
         return 1
     except OSError as error:
@@ -2148,7 +2380,7 @@ def main(argv: list[str] | None = None) -> int:
         print(_masked(client, f"Error: {reason}"), file=sys.stderr)
         refusal = getattr(args, "credential_refusal", None)
         if refusal:
-            # nor does a folder that cannot be written (AMD-MAT-021 §2.5)
+            # nor does a folder that cannot be written
             print("\n".join(refusal), file=sys.stderr)
         return 1
     except KeyboardInterrupt:
@@ -2156,7 +2388,7 @@ def main(argv: list[str] | None = None) -> int:
         refusal = getattr(args, "credential_refusal", None)
         if refusal:
             # a wait the user stopped does not hide work that runs under
-            # the service's key (AMD-MAT-021 §2.5)
+            # the service's key
             print("\n".join(refusal), file=sys.stderr)
         return 130
     composed = getattr(args, "answer", None)
@@ -2168,7 +2400,7 @@ def main(argv: list[str] | None = None) -> int:
         print(client.last_text)
     refusal = getattr(args, "credential_refusal", None)
     if refusal:
-        # the work runs under the service's key, not the holder's (AMD-MAT-021 §2.5)
+        # the work runs under the service's key, not the holder's
         print("\n".join(refusal), file=sys.stderr)
         return 1
     return 0

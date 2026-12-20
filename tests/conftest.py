@@ -7,21 +7,22 @@ route with the form of `packages/matsya/matsya_service/api.py`; it refuses a
 job request that names no target, or a paper sent in another form than its
 text, as the service does, and its jobs end with the records of this module,
 in the form of the service's record `matsya-model-iteration/6`, each
-carrying the target its request named (AMD-MAT-011 §3) and a paper's record
-its `references` (AMD-MAT-012 §2), which a job returns in the products view
-by default and whole with `view=full` (AMD-MAT-010 §3), and `products_of`
+carrying the target its request named and a paper's record
+its `references`, which a job returns in the products view
+by default and whole with `view=full`, and `products_of`
 reduces a record as the service's `products_view` does. `service`
 starts the Matsya service itself under the test configuration of
 `packages/matsya/tests/fixtures/`, with a scripted caller in place of the
 model provider, on the loopback address; it is skipped where the service
 package, uvicorn or those tests are absent. No test reaches another address
 or calls a model provider, and none reads the user's own configuration file
-or the personal Anthropic key of the environment it runs in (AMD-MAT-021
-§2.2); a test that needs a key sets a distinctive fake one. The stand-in
+or the personal Anthropic key of the environment it runs in;
+a test that needs a key sets a distinctive fake one. The stand-in
 treats the header of a personal key as `StandIn.personal_keys` says, so that
-a test can play the service of AMD-MAT-021 with its switch on or off, or a
-service built before it. `new_machine` is a machine on which the client was
-never used and from which no request can be sent.
+a test can play a service whose switch for personal keys is on or off, or
+a service built before personal keys were accepted. `new_machine` is a
+machine on which the client was never used and from which no request can
+be sent.
 """
 
 from __future__ import annotations
@@ -52,7 +53,7 @@ from bellman_matsya import config  # noqa: E402
 
 TOKEN = "msy_" + "0123456789abcdef" * 2
 DIGEST = "d" * 64
-# the stand-in's default configuration and its version (AMD-MAT-020 §1)
+# the stand-in's default configuration and its version
 DEFAULT_CONFIGURATION = "c" * 64
 DEFAULT_VERSION = "0.3.5"
 NOW = "2026-10-09T12:00:00+00:00"
@@ -101,7 +102,7 @@ CITATION = {
 }
 ANSWER = "A stage file names its fields and its laws [1]."
 # the answer of a turn whose question asks for a job, and the words by which
-# the stand-in recognizes such a question (AMD-MAT-009 §3)
+# the stand-in recognizes such a question
 JOB_ANSWER = "A job of architect mode is being started from this session's text."
 JOB_REQUEST = "submit this as a job"
 # the routes of spec 0.3 §3, as `api.py` declares them
@@ -121,9 +122,9 @@ ROUTES = (
     ("POST", r"/v1/configurations", "publish"),
     ("PUT", r"/v1/configurations/default", "set_default"),
 )
-# the keys of a job's label (AMD-MAT-008 §2), the target after the model's
-# name (AMD-MAT-011 §3), the states in which a job has ended and those in
-# which it holds a record (AMD-MAT-008 §4)
+# the keys of a job's label, the target after the model's
+# name, the states in which a job has ended and those in
+# which it holds a record
 LABEL_KEYS = ("model", "target", "revision", "number", "state", "overtaken", "text")
 JOB_ENDED = ("converged", "not_converged", "needs_input", "cancelled", "failed", "interrupted")
 RECORD_STATES = ("converged", "not_converged", "needs_input", "cancelled")
@@ -141,15 +142,13 @@ JOB_FIELDS = {
 }
 # the four targets of a job, as `TARGETS` of the service's `meaning.py` gives
 # them, and the sentence with which the service refuses a request that names
-# none or another word, `TARGET_REFUSAL` of its `processor.py` (AMD-MAT-011
-# §3)
+# none or another word, `TARGET_REFUSAL` of its `processor.py`
 TARGETS = ("stage", "period", "trellis", "recipe")
 TARGET_REFUSAL = "target must be stage, period, trellis or recipe"
 # the sentence with which the service refuses a paper sent in another form
 # than its text, `PAPER_AS_TEXT` of its `source.py`, and the fields of those
 # earlier forms, numbered pages and the PDF's bytes, the second written in
 # two parts so that no file of the client holds the former field's name
-# (AMD-MAT-012 §2)
 PAPER_AS_TEXT = "A paper is sent as text: source.text holds the paper in Markdown or LaTeX"
 EARLIER_PAPER_FORMS = ("pages", "pdf" + "_base64")
 # the schema of a job's record, `SCHEMA` of the service's `processor.py`
@@ -161,8 +160,7 @@ TURN_FIELDS = {
 }
 CONFIGURATION_ID = re.compile(r"[0-9a-f]{64}")
 # the header of a personal Anthropic key in lower case, the routes that read
-# it, and the service's sentences for the refusals of AMD-MAT-021 §§3.1 and
-# 3.3
+# it, and the service's sentences for a refused or a missing personal key
 KEY_HEADER = "bellman-matsya-anthropic-key"
 KEYED_ROUTES = ("submit", "ask", "add_entry")
 EMPTY_KEY = "The Bellman-Matsya-Anthropic-Key header is empty"
@@ -174,8 +172,8 @@ REPLY_NEEDS_KEY = (
 
 
 def request_digest(body: dict) -> str:
-    """The digest of an accepted request, as the service computes it
-    (AMD-MAT-020 §3): canonical JSON without `configuration_id`."""
+    """The digest of an accepted request, as the service computes it:
+    canonical JSON without `configuration_id`."""
     held = {key: value for key, value in body.items() if key != "configuration_id"}
     text = json.dumps(held, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -211,7 +209,7 @@ SHOCK = "Labor income is subject to a permanent and a transitory shock."
 # request or a session's entry holds as the file holds it, and the
 # references of the stand-in's record of a paper: the passage of the
 # Markdown paper that its model prose rests on, with the heading it stands
-# under and the lines it stands on (AMD-MAT-012 §2)
+# under and the lines it stands on
 PAPER = (
     "# Saving under income risk\n"
     "\n"
@@ -240,12 +238,14 @@ ROUND_TRIP_PROSE = (
     "The continuation state a equals x_d plus the first component of u.\n"
 )
 NOTE = "The timing of the second control is left open.\n"
-METHODS = "policy: !egm\n"
+# a stage's methods addition, in the form of
+# applications/buffer-stock/declaration/stages/natural/methods.argmax.bl
+METHODS = "@methods: example\n\npolicy.method : !argmax\n"
 FIRST_STAGE = STAGE.replace("x_d = x\n", "x_d = x + 1\n")
 ROUND_TRIP_STAGE = STAGE.replace("x_d = x\n", "x_d = 2 * x\n")
 # the files of the recipe of a model of two stages in one period: the stage,
 # period and trellis files, a calibration, a settings file, one stage's
-# methods file and the recipe `spec.yml` (AMD-MAT-011 §2)
+# methods addition and the recipe `spec.yml`
 RECIPE_FILES = {
     "household.bl": STAGE.replace("@stage: example", "@stage: household"),
     "firm.bl": STAGE.replace("@stage: example", "@stage: firm"),
@@ -253,18 +253,18 @@ RECIPE_FILES = {
     "trellis.yml": "!trellis\ntemplate: period.yml\n",
     "calibration/base.yml": "β: 0.96\n",
     "settings/base.yml": "n_a: 50\n",
-    "stages/household/methods.yml": METHODS,
+    "stages/household/methods.bl": METHODS.replace("@methods: example", "@methods: household"),
     "spec.yml": (
         "trellis: trellis.yml\n"
         "stages:\n"
         "  household: {stage: stages/household/household.bl, calibration: {all: [calibration/base]}, "
-        "settings: {all: [settings/base]}, methods: {all: [stages/household/methods]}}\n"
+        "settings: {all: [settings/base]}, methods: {all: [stages/household/methods.bl]}}\n"
         "  firm: {stage: stages/firm/firm.bl, calibration: {all: [calibration/base]}}\n"
     ),
     "note.md": "The wage w is taken as given.\n",
 }
 # the structure each record's model prose states, as the service's record
-# holds it (AMD-MAT-011 §2): the one stage `example`, and the two stages of
+# holds it: the one stage `example`, and the two stages of
 # the recipe in one period
 ONE_STAGE = {"periods": [{"name": "main", "stages": ["example"]}], "stages": ["example"], "level": "stage"}
 TWO_STAGES = {
@@ -444,7 +444,7 @@ FIRST_CYCLE = cycle_record(
 # after its first writing, and a record naming a file outside the folder.
 # Each carries the target its files are those of, `recipe` for the recipe
 # and `stage` for the others, and the structure its accepted model prose
-# states, `None` where preparation accepted none (AMD-MAT-011 §§2 and 3)
+# states, `None` where preparation accepted none
 RECORDS = {
     "converged": job_record(
         "converged",
@@ -469,7 +469,7 @@ RECORDS = {
             FIRST_CYCLE,
             cycle_record(
                 2,
-                {"example.bl": STAGE, "methods.yml": METHODS, "note.md": NOTE},
+                {"example.bl": STAGE, "note.md": NOTE},
                 judging=DISAGREEING,
                 round_trip={"example.bl": ROUND_TRIP_STAGE},
                 difference=first_difference("x_d = x", "x_d = (2 * x)"),
@@ -552,7 +552,7 @@ PRODUCT_FIELDS = (
 
 def products_of(record: dict) -> dict:
     """The products view of a record, reduced as `products_view` of the
-    service's `processor.py` reduces it (AMD-MAT-010 §3) for the records of
+    service's `processor.py` reduces it for the records of
     this module, whose comparison profiles are those of one stage; a test
     compares the two on every record of `RECORDS`."""
     cycles = record.get("cycles") if isinstance(record.get("cycles"), list) else []
@@ -652,24 +652,24 @@ class StandIn:
     (`requests`: method, path with its query, headers and JSON body) and the
     text of every answer (`answers`). A job request names its target, one
     of `TARGETS`, else it is refused with `TARGET_REFUSAL` and 422, as the
-    service refuses it (AMD-MAT-011 §3). Its source is a description or a
+    service refuses it. Its source is a description or a
     paper as its text, and a paper in one of the earlier forms,
     `EARLIER_PAPER_FORMS`, or without a text is refused with
     `PAPER_AS_TEXT` and 422, as `_check_source` of the service's
-    `processor.py` refuses it (AMD-MAT-012 §2). A job ends with a record of
+    `processor.py` refuses it. A job ends with a record of
     `RECORDS`, which carries the target the job's request named: a job from
     a session `needs_input`, which, when it is current at its end, appends
     its question to the session, and any other job `converged`, unless
     `next_ends` names the record of the next job submitted. A reply to that
     question starts a job that converges, with the target of the job that
     asked, whose request the service copies. A job's record is returned in
-    the products view, or whole with `view=full` (AMD-MAT-010 §3). A
+    the products view, or whole with `view=full`. A
     question that asks for a job (`JOB_REQUEST`) starts one from the
     session, whose version is the session's revision with the question,
     and whose target is the narrowest of the four words the question
     names, else `stage`, the stand-in of matsya-master's inference; the
-    turn's result names it under `job_started` (AMD-MAT-009 §3); any other
-    turn's `job_started` is null. A job carries the label of AMD-MAT-008 §2
+    turn's result names it under `job_started`; any other
+    turn's `job_started` is null. A job carries its label
     with its target, a job of a session its version the session's revision
     when it first runs; the session's listing gives its jobs as records
     with their labels and its selected job. The
@@ -684,14 +684,15 @@ class StandIn:
     message, as a careless proxy might repeat it.
 
     The job, turn and entry routes read the header of a personal Anthropic
-    key after the Matsya token and before the session and the body
-    (AMD-MAT-021 §3.1), as `personal_keys` says: `"accept"`, the service of
-    the amendment with its switch on, runs the work under the key and
+    key after the Matsya token and before the session and the body,
+    as `personal_keys` says: `"accept"`, the service
+    with its switch on, runs the work under the key and
     reports `credential_source` `client`, a job a turn starts and an
     attempt a reply schedules taking the credential of their own request;
     `"refuse"`, the switch off, answers 403 and creates nothing; `"ignore"`
     reports `service` for work sent with a key; and `"older"`, a service
-    built before the amendment, ignores the header and reports no
+    built before personal keys were accepted, ignores the header and
+    reports no
     `credential_source`. Every service but the older one reports the field
     in the answers of a job, a turn and a scheduled attempt, `service` for
     work sent without a key, and refuses an empty header with 422. A new
@@ -704,14 +705,14 @@ class StandIn:
     the job, turn or scheduled attempt that a request carrying a key
     creates is identified by that key, as a broken or hostile service might
     identify it, so that a test can see that no line the client composes
-    from an answer shows the key (AMD-MAT-021 §2.5).
+    from an answer shows the key.
     """
 
     def __init__(self, token: str) -> None:
         self.token = token
         self.echo_token = False
         # the treatment of a personal Anthropic key, and the deliveries the
-        # sessions hold by session and `delivery_id` (AMD-MAT-021 §§3.1–3.4)
+        # sessions hold by session and `delivery_id`
         self.personal_keys = "accept"
         self.echo_personal_key = False
         self.key_as_identifier = False
@@ -720,7 +721,6 @@ class StandIn:
         self.deliveries: dict[tuple[str, str], dict[str, Any]] = {}
         # the published configurations by ID with their versions, the
         # default, and whether the token's principal is an administrator
-        # (AMD-MAT-020 §§2 and 3)
         self.configurations: dict[str, str] = {DEFAULT_CONFIGURATION: DEFAULT_VERSION}
         self.default_configuration = DEFAULT_CONFIGURATION
         self.administrator = True
@@ -794,7 +794,7 @@ class StandIn:
     def _credential(self, key: str | None) -> tuple[tuple[int, Any] | None, str | None]:
         """The refusal of a request's personal-key header, or the credential
         its work runs under: `client`, `service`, or None for a service
-        built before AMD-MAT-021, which reports none (§§3.1 and 3.4)."""
+        built before personal keys were accepted, which reports none."""
         if key is not None and self.echo_personal_key:
             return (403, {"detail": f"The personal Anthropic key {key} is refused"}), None
         if self.personal_keys == "older":
@@ -817,7 +817,7 @@ class StandIn:
             "configuration_version": self.configurations[self.default_configuration],
         }
 
-    # -- the configurations (AMD-MAT-020 §§2 and 3)
+    # -- the configurations
 
     def _resolve(self, body: dict) -> tuple[tuple[int, Any] | None, str]:
         """The configuration a request selects: the default when it names
@@ -984,7 +984,7 @@ class StandIn:
         delivery_id = body.get("delivery_id")
         if delivery_id is not None and (session_id, delivery_id) in self.deliveries:
             # a repeated delivery appends nothing, starts nothing and needs
-            # no key (AMD-MAT-021 §3.3)
+            # no key
             entry = self.deliveries[(session_id, delivery_id)]
             return 200, {**self._listing(session_id), "entry": entry, "repeated": True, "scheduled": None}
         schedules = bool(
@@ -995,7 +995,7 @@ class StandIn:
             and self.jobs[held["awaiting_answer"]]["credential_source"] == "client"
             and credential != "client"
         ):
-            # the session is left unchanged (AMD-MAT-021 §3.3)
+            # the session is left unchanged
             return 422, {"detail": REPLY_NEEDS_KEY}
         entry = self._append(session_id, kind, str(body.get("text", "")).strip(), replies_to=replies_to)
         if delivery_id is not None:
@@ -1005,8 +1005,8 @@ class StandIn:
             # the attempt copies the request of the job awaiting an answer,
             # its target among it (`_schedule` of `jobs.py`)
             earlier = self.jobs[held["awaiting_answer"]]
-            # the attempt inherits the earlier job's configuration (AMD-MAT-020
-            # §3) and records the credential of its own reply (AMD-MAT-021 §3.3)
+            # the attempt inherits the earlier job's configuration
+            # and records the credential of its own reply
             job_id = self._new_job(
                 session_id,
                 "converged",
@@ -1059,9 +1059,9 @@ class StandIn:
         started = None
         if JOB_REQUEST in body["question"].casefold():
             # the job's version is fixed at the submission, the question
-            # included (AMD-MAT-009 §3); its target is the narrowest of the
-            # four words the question names, else `stage` (AMD-MAT-011 §3);
-            # it runs under the turn's credential (AMD-MAT-021 §3.2)
+            # included; its target is the narrowest of the
+            # four words the question names, else `stage`;
+            # it runs under the turn's credential
             named = [word for word in TARGETS if re.search(rf"\b{word}\b", body["question"].casefold())]
             target = named[0] if named else "stage"
             end = self.next_ends.pop(0) if self.next_ends else "converged"
@@ -1137,7 +1137,7 @@ class StandIn:
     def _label(self, job_id: str, state: str) -> dict[str, Any]:
         """A job's label in the form of `job_label` of `jobs.py`: the job's
         target after the session's name, and for a job of no session its
-        target and its state (AMD-MAT-011 §3)."""
+        target and its state."""
         job = self.jobs[job_id]
         target = job["target"]
         if job["session"] is None:
@@ -1167,14 +1167,14 @@ class StandIn:
             **frame,
             "label": self._label(job_id, frame["state"]),
             "cancel_requested": job["cancel_requested"],
-            # the pinned configuration and the digests (AMD-MAT-020 §3)
+            # the pinned configuration and the digests
             "configuration_id": job["configuration_id"],
             "request_sha256": job["request_sha256"],
             "source_sha256": job["source_sha256"],
             "index_digest": job["index_digest"],
         }
         if job["credential_source"] is not None:
-            # the credential selected for the job's calls (AMD-MAT-021 §3.4)
+            # the credential selected for the job's calls
             shown["credential_source"] = job["credential_source"]
         if job["revision"] is not None:
             shown["revision"] = job["revision"]
@@ -1204,9 +1204,8 @@ class StandIn:
         record carries the target of the job's request, pinned to
         `configuration_id`, the default when none is given, with the
         request's digest and, for a direct source, the source's digest fixed
-        at once (AMD-MAT-020 §3), and run under `credential`, `client` or
-        `service`, or None for a service that reports none (AMD-MAT-021
-        §3.4)."""
+        at once, and run under `credential`, `client` or
+        `service`, or None for a service that reports none."""
         job_id = self._identifier()
         base = {"id": job_id, "events": [], "created_at": NOW, "updated_at": NOW}
         number = None
@@ -1273,7 +1272,6 @@ class StandIn:
                 return 422, {"detail": "The session holds no text"}
         else:
             # the checks of `_check_source` of the service's `processor.py`
-            # (AMD-MAT-012 §2)
             source = body["source"]
             if not isinstance(source, dict):
                 return 422, {"detail": "The source must be an object"}
@@ -1395,7 +1393,7 @@ def _no_personal_key_of_the_user(monkeypatch: pytest.MonkeyPatch) -> None:
     """Remove BELLMAN_MATSYA_ANTHROPIC_KEY and
     BELLMAN_MATSYA_ANTHROPIC_KEY_OVER_HTTP from every test's environment, so
     that no test sends the personal Anthropic key of whoever runs the tests
-    or runs under their override (AMD-MAT-021 §§2.2, 2.4); a test that needs
+    or runs under their override; a test that needs
     a key sets a fake one."""
     monkeypatch.delenv("BELLMAN_MATSYA_ANTHROPIC_KEY", raising=False)
     monkeypatch.delenv("BELLMAN_MATSYA_ANTHROPIC_KEY_OVER_HTTP", raising=False)
@@ -1473,12 +1471,12 @@ def service(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
     reply of a turn to `caller.replies`. `description` is the job's source
     material and `model_prose` the model prose the scripted
     Model-prose-writer writes from it, which opens with the heading
-    Structure (AMD-MAT-011 §3). `application` is the service's application,
+    Structure. `application` is the service's application,
     whose `state.runner` is its job runner. A service that reads a personal
     Anthropic key runs with its switch on, `state.accept_personal_keys`,
     which a test may turn off, and `keys` holds, for each job or turn whose
     caller was built, the personal key it was built with, or None for the
-    service's key (AMD-MAT-021 §§3.1 and 3.2)."""
+    service's key."""
     uvicorn = pytest.importorskip("uvicorn")
     pytest.importorskip("matsya_service")
     if not (SERVICE_TESTS / "scripted.py").is_file():
@@ -1554,7 +1552,7 @@ def service(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
         keys.append(anthropic_api_key)
         return caller
 
-    # the switch of AMD-MAT-021 §3.1, where the service has it
+    # the switch that admits personal keys, where the service has it
     switch = (
         {"accept_personal_keys": True}
         if "accept_personal_keys" in inspect.signature(create_app).parameters

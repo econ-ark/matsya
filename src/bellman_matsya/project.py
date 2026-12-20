@@ -1,11 +1,10 @@
-"""A project folder: a model folder that remembers its Matsya session
-(AMD-MAT-013 §§2 and 3; AMD-MAT-015 §2).
+"""A project folder: a model folder that remembers its Matsya session.
 
 A project folder holds `economics.md`, the user's description of the
 model, which is the source material of the folder's jobs and which the
 client never writes; `declaration/`, the stage files and the period,
 trellis, recipe, methods, calibration and settings files as they stand,
-possibly none, in the layout of the model folder (AMD-MAT-010 §5); and
+possibly none, in the layout of the model folder; and
 `.bellman-matsya/`, which the client writes: `project.json`, which holds the
 session's identifier, the service's address and the digest of
 `economics.md` as the session last received it, and `README.md`, the note
@@ -23,7 +22,7 @@ file through a symbolic link. A project's requests go only to the service
 address the client is configured with, which must be the address the
 folder records, so that the Matsya token is never sent to an address read
 from a folder. A personal Anthropic key the client holds is sent only with
-the job request of `submit` (AMD-MAT-021 §2.3). `ProjectRefusal` is the
+the job request of `submit`. `ProjectRefusal` is the
 client's refusal of a command it does not carry out, stated in one
 sentence; the command exits with status 2.
 """
@@ -38,6 +37,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from bellman_matsya.client import (
+    ADDITION_NAME,
     ECONOMICS_FILE,
     RECORD_FILE,
     MatsyaClient,
@@ -46,6 +46,7 @@ from bellman_matsya.client import (
     _check_paths,
     _check_target,
     _folder_texts,
+    retired_methods_refusal,
     write_texts,
 )
 
@@ -58,30 +59,31 @@ README_FILE = f"{PROJECT_FOLDER}/README.md"
 AGENTS_FILE = "AGENTS.md"
 # the declaration as it stands, and the file in which a pull with
 # `replace` writes the model prose beside the user's `economics.md`
-# (AMD-MAT-013 §7)
 DECLARATION_FOLDER = "declaration"
 MODEL_PROSE_FILE = "model-prose.md"
 WRITER_NOTE_FILE = f"{PROJECT_FOLDER}/writer-note.md"
 # the folder under which a pull writes a job's model folder by default, as
 # `bellman-matsya-output/job-<number>/`
 OUTPUT_FOLDER = "bellman-matsya-output"
-# the states of a job that may hold a record (AMD-MAT-008 §4): a job that
-# failed or was interrupted holds none, and a job in the state `cancelled`
-# holds one when the user canceled it while it ran
-RECORD_STATES = ("converged", "not_converged", "needs_input", "cancelled")
+# the states of a job that may hold a record: a job that was interrupted
+# holds none, a job in the state `cancelled` holds one when the user canceled
+# it while it ran, and a job in the state `failed` holds one when it failed
+# after its work had started
+RECORD_STATES = ("converged", "not_converged", "needs_input", "cancelled", "failed")
 # the files of `declaration/` that a starting declaration holds, by their
 # paths in the model folder's layout, and the names under which the service
 # reads them (`allowed_declaration_name` of the service's `meaning.py`): a
 # stage file `stages/<key>/<key>.bl`, read as `<key>.bl`; and, by their
 # paths, a period file `period.yml` or `period.<name>.yml`, the trellis
-# file, the recipe `spec.yml`, a stage's methods file
-# `stages/<key>/methods.yml` and the calibration and settings files
-# `calibration/<name>.yml` and `settings/<name>.yml`
+# file, the recipe `spec.yml`, a stage's methods addition
+# `stages/<key>/methods.bl` or `stages/<key>/methods.<variant>.bl` and the
+# calibration and settings files `calibration/<name>.yml` and
+# `settings/<name>.yml`
 _KEY = r"[a-zA-Z0-9][a-zA-Z0-9_-]*"
 _NAME = r"[a-z0-9][a-z0-9_-]*"
 STAGE_PATH = re.compile(rf"stages/({_KEY})/\1\.bl")
 PERIOD_PATH = re.compile(rf"period(?:\.{_NAME})?\.yml")
-METHODS_PATH = re.compile(rf"stages/{_KEY}/methods\.yml")
+METHODS_PATH = re.compile(rf"stages/{_KEY}/{ADDITION_NAME.pattern}")
 SOURCE_PATH = re.compile(rf"(?:calibration|settings)/{_NAME}\.yml")
 TRELLIS_FILE = "trellis.yml"
 RECIPE_FILE = "spec.yml"
@@ -101,7 +103,7 @@ LINKED_ECONOMICS = (
 )
 # the paragraph `init` writes into a new `AGENTS.md`, or prints for the user
 # to add to an existing one: it points an assistant to the folder's note
-# and to the user guide (AMD-MAT-015 §§2 and 6)
+# and to the user guide
 AGENTS_PARAGRAPH = (
     "This folder is a Matsya project: its model, described in `economics.md` and declared in "
     "`declaration/`, is written and checked by the Matsya service through the command "
@@ -143,7 +145,7 @@ def ask_command(session_id: str) -> str:
 def note_text(session_id: str, server: str) -> str:
     """`.bellman-matsya/README.md`: what the folder is, its session and service,
     the files the client keeps and writes in it, the four commands used
-    most, and `bellman-matsya docs` for the rest (AMD-MAT-015 §2)."""
+    most, and `bellman-matsya docs` for the rest."""
     return "\n".join(
         [
             "# This folder is a Matsya project",
@@ -306,7 +308,11 @@ def declaration_name(path: str) -> str | None:
     """The name under which a job's starting declaration holds the file at
     `path` within `declaration/`, such as `example.bl` for
     `stages/example/example.bl`; `None` for a file it does not hold, the
-    note of a stage among them."""
+    note of a stage among them. A stage's methods file in YAML raises
+    `ValueError` with the sentence of `retired_methods_refusal`."""
+    retired = retired_methods_refusal(path, f"{DECLARATION_FOLDER}/")
+    if retired is not None:
+        raise ValueError(retired)
     stage = STAGE_PATH.fullmatch(path)
     if stage:
         return f"{stage.group(1)}.bl"
@@ -349,8 +355,8 @@ def declaration_files(folder: str | Path) -> tuple[dict[str, str], list[str]]:
     of `declaration/` it does not hold, by their paths within the folder:
     the notes of the stages, any file outside the layout, and a symbolic
     link, which is not read, since its target may lie outside the folder. A
-    file of the starting declaration that is not text in UTF-8 raises
-    `ValueError`."""
+    file of the starting declaration that is not text in UTF-8, and a
+    stage's methods file in YAML (`declaration_name`), raise `ValueError`."""
     folder = Path(folder)
     files: dict[str, str] = {}
     left_out: list[str] = []
@@ -368,8 +374,8 @@ def declaration_files(folder: str | Path) -> tuple[dict[str, str], list[str]]:
 
 
 def folder_target(names: Iterable[str]) -> str:
-    """The target that a project folder's declaration implies (AMD-MAT-013
-    §2), from the names of its starting declaration: `recipe` when it holds
+    """The target that a project folder's declaration implies,
+    from the names of its starting declaration: `recipe` when it holds
     a methods, calibration, settings or recipe file; `trellis` when it holds
     `trellis.yml`; `period` when it holds a period file; and `stage`
     otherwise, an empty declaration among them."""
@@ -391,7 +397,7 @@ def awaiting(session: dict[str, Any]) -> list[dict[str, Any]]:
     it: the `question` entries of its job awaiting an answer
     (`awaiting_answer`), each as `{"number", "text", "reply"}`, `reply`
     being the command that answers it; a reply to one of them starts that
-    job's next attempt (AMD-MAT-006 §8)."""
+    job's next attempt."""
     job_id = session.get("awaiting_answer")
     if not job_id:
         return []
@@ -440,7 +446,7 @@ def no_record(job_id: str, job: dict[str, Any]) -> str:
 
 def init(client: MatsyaClient, folder: str | Path = ".") -> dict[str, Any]:
     """Make `folder`, by default this folder, a project folder, as
-    `bellman-matsya project init` does (AMD-MAT-013 §3; AMD-MAT-015 §2): create the
+    `bellman-matsya project init` does: create the
     folder's session, named after the folder; write `.bellman-matsya/project.json`
     and `.bellman-matsya/README.md`; append `economics.md` to the session as its
     first entry, of the kind `user`, when the folder holds one with text,
@@ -474,7 +480,7 @@ def init(client: MatsyaClient, folder: str | Path = ".") -> dict[str, Any]:
         try:
             entry = client.add_entry(held["session"], text, kind="user")["entry"]
         except MatsyaError as error:
-            # the session's identifier is the service's (AMD-MAT-021 §2.5)
+            # the session's identifier is the service's
             error.args = (
                 client._hidden(
                     f"{error} The folder is a project of session {held['session']}, which holds "
@@ -507,18 +513,18 @@ def submit(
     configuration_id: str | None = None,
 ) -> dict[str, Any]:
     """Submit a job from the folder's session, as `bellman-matsya project submit`
-    does (AMD-MAT-013 §3): append `economics.md` as a new entry of the kind
+    does: append `economics.md` as a new entry of the kind
     `user` when its digest differs from the one recorded, and record the new
     digest; send the files of `declaration/` as the job's starting
     declaration (`declaration_files`), none when it holds none; and start
     the job at `target`, by default the folder's target (`folder_target`),
     with `max_cycles` when given and under the published configuration
-    `configuration_id` when given, else the default (AMD-MAT-020 §3). The
+    `configuration_id` when given, else the default. The
     job is then read once, for its label. A personal Anthropic key the
     client holds is sent with the job's request alone; at an address that
     fails `key_destination_allowed` the submission raises `MatsyaError`
     before its first request, so that no entry of `economics.md` is
-    appended and no new digest is recorded (AMD-MAT-021 §2.4).
+    appended and no new digest is recorded.
 
     Returns `{"folder", "project", "economics", "entry", "target",
     "target_named", "starting_declaration", "left_out", "job"}`: the
@@ -564,8 +570,7 @@ def submit(
 
 
 def status(client: MatsyaClient, folder: str | Path = ".") -> dict[str, Any]:
-    """The folder's session, as `bellman-matsya project status` prints it
-    (AMD-MAT-013 §3).
+    """The folder's session, as `bellman-matsya project status` prints it.
 
     Returns `{"folder", "project", "session", "awaiting", "ask",
     "economics_changed"}`: the folder's path; the contents of
@@ -599,8 +604,8 @@ def pull(
     replace: bool = False,
     into: str | None = None,
 ) -> dict[str, Any]:
-    """Write the products of a job, as `bellman-matsya project pull` does
-    (AMD-MAT-013 §§3 and 7): of `job`, or by default of the latest job of
+    """Write the products of a job, as `bellman-matsya project pull` does:
+    of `job`, or by default of the latest job of
     the folder's session that has ended and holds a record.
 
     With `replace`, into the folder: each file of the job's declaration, a

@@ -1,5 +1,5 @@
-"""The acceptance file of AMD-MAT-021 on the side of the client: a registered
-holder's personal Anthropic API key, an addition to the Matsya token and never
+"""The client's acceptance file of a registered holder's personal Anthropic
+API key, an addition to the Matsya token and never
 a substitute for it.
 
 Against no service (`new_machine`): `configure --set-anthropic-key`, which
@@ -613,7 +613,7 @@ def test_a_key_whose_only_fault_is_surrounding_whitespace_is_sent_without_it(sta
 def _carries_key(request: dict) -> bool:
     """Whether a request is one of the three that carry a selected key: a
     job submission, a conversation turn, and a `user` entry that names
-    `replies_to` (AMD-MAT-021 §2.3)."""
+    `replies_to`."""
     route = _route(request)
     if route in ("POST /v1/model-iterations", "POST /v1/sessions/<id>/turns"):
         return True
@@ -1415,7 +1415,7 @@ def test_an_answer_urllib_cannot_read_is_reported_without_either_secret(answer, 
     reported in a sentence the client composes, which names only the class
     of urllib's error: neither the Matsya token nor the personal key
     appears in the error's text, in its printed traceback or in the output
-    of the command, which prints no traceback (AMD-MAT-021 §§2.5 and 4)."""
+    of the command, which prints no traceback."""
     raw, ending = MALFORMED[answer]
     server = _Server(handler=_Malformed)
     server.http.raw = raw
@@ -1451,7 +1451,7 @@ def test_an_identifier_that_repeats_the_key_is_masked_in_every_line_the_client_c
     them, shows the identifier as `<Anthropic API key>`. With `--json`,
     standard output is the service's answer as it arrived, and standard
     error shows no key. The Python module's messages built from the
-    identifier are masked alike (AMD-MAT-021 §2.5)."""
+    identifier are masked alike."""
     first, _, first_question = _session_job_awaiting_a_reply(run, stand_in, tmp_path, "first.md")
     second, _, second_question = _session_job_awaiting_a_reply(run, stand_in, tmp_path, "second.md")
     model = _text(tmp_path, "model.md", "A household saves.\n")

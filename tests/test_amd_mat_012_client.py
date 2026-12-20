@@ -1,4 +1,4 @@
-"""The acceptance file of AMD-MAT-012 on the side of the client: a paper is
+"""The client's acceptance file of a paper sent as text: a paper is
 sent as its text, in Markdown or LaTeX, and a PDF is refused (§2; items 1 to
 3 of §4). Against the stand-in of the service: a PDF, known by its name or
 its first bytes, is refused by `bellman-matsya job submit` and `bellman-matsya session add`

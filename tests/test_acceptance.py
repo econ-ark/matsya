@@ -6,11 +6,11 @@ scripted caller in place of the model provider. Item 2's job is submitted
 from a description file and so runs from a session of its own, named after
 the file (AAS, 9 October 2026, D-G25), whose listing the test reads. Item 5,
 the user note, lies outside this package; item 6 is the run of the existing
-suites. Item 2 writes the model folder and the report of AMD-MAT-010 §§4
-and 5 of the converged job, with and without its iterates. The last two
-tests run the client's commands of AMD-MAT-008 §4, the cancellation, the
-selection and the labels, and the client's part of AMD-MAT-009 §5, a job
-that a turn starts and `ask --follow` writes, against the same service."""
+suites. Item 2 writes the model folder and the report of the converged
+job, with and without its iterates. The last two tests run the client's
+commands for the cancellation, the selection and the labels of jobs, and
+a job that a turn starts and `ask --follow` writes, against the same
+service."""
 
 from __future__ import annotations
 
@@ -218,7 +218,8 @@ def test_item_4_json_prints_the_service_answer_unchanged(service, run) -> None:
 
 
 def test_a_queued_job_of_a_session_is_cancelled_and_listed_by_its_label(service, run, tmp_path) -> None:
-    """AMD-MAT-008 §4 against the service of the test configuration: a job of
+    """The cancellation of a job, its label and its selection, against the
+    service of the test configuration: a job of
     a session, held in the queue while the job runner's two workers are
     occupied, is cancelled by `job cancel` and never runs; the session's
     listing names each job by its label; the converged job is selected and
@@ -314,7 +315,8 @@ def test_a_queued_job_of_a_session_is_cancelled_and_listed_by_its_label(service,
 
 
 def test_a_turn_starts_a_job_that_follow_waits_for_and_writes(service, run, tmp_path) -> None:
-    """AMD-MAT-009 §5 against the service of the test configuration: the
+    """A job that a turn starts, against the service of the test
+    configuration: the
     conversation role answers a question that asks for a job with
     `submit_job`, the turn runner starts the job from the session's text
     with the question, `ask` prints the job's line, and with `--follow` it

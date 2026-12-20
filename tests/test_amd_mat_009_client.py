@@ -1,5 +1,5 @@
-"""The acceptance file of AMD-MAT-009 on the side of the client: item 5 of
-the amendment's §7 against the stand-in of the service, whose turn starts a
+"""The client's acceptance test of item 5, a job that a turn submits,
+against the stand-in of the service, whose turn starts a
 job from the session when the question asks for one ("submit this as a
 job") and names it under `job_started`. `bellman-matsya ask` prints the job's line
 when the result names a job and nothing when it holds null; with `--follow
@@ -89,13 +89,12 @@ def test_item_5_ask_prints_the_job_a_turn_started_and_follow_writes_its_folder(s
         f"{MODEL} · stage · version 6 · job 2 · not_converged ({second}), session {session_id}",
         "The job ended not_converged, with the reason cycle_limit_reached.",
         "The returned declaration files are provisional; the job did not establish convergence.",
-        "Available provisional files from cycle 2: example.bl, methods.yml, note.md",
+        "Available provisional files from cycle 2: example.bl, note.md",
         f"Write the model folder and its report with: bellman-matsya job files {second} <folder>",
-        f"Wrote 6 files to {folder}:",
+        f"Wrote 5 files to {folder}:",
         "  economics.md",
         "  report.md",
         "  declaration/stages/example/example.bl",
-        "  declaration/stages/example/methods.yml",
         "  declaration/stages/example/example.md",
         "  record.json",
     ]

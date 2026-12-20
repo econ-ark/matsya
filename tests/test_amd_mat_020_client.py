@@ -1,4 +1,4 @@
-"""The acceptance tests of AMD-MAT-020 §5 on the client: the publication
+"""The client's acceptance tests of configurations: the publication
 and the default change through the client and the command (item 2), the
 omitted and the explicit selector through each public call (items 3 and 4),
 and the export of a job's full answer (item 5); then, against the service

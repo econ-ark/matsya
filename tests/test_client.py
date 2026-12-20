@@ -1,8 +1,8 @@
 """The client against the stand-in service: each group of commands through
 `MatsyaClient` and through `cli.main`, the requests by which `job submit`
 keeps a description file in a session (D-G25), the labels, the selection
-and the cancellation of AMD-MAT-008 §4, the first two headings of the
-report with which `job wait` prints an ended job (AMD-MAT-010 §5), the
+and the cancellation of a job, the first two headings of the
+report with which `job wait` prints an ended job, the
 answer `--json` prints, and the refusals 401, 404, 409 and 422, printed
 with the service's message, with a nonzero exit status and without the
 Matsya token; a redirect to another host, refused before the Matsya token

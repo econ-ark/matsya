@@ -1,5 +1,5 @@
-"""The acceptance file of AMD-MAT-011 on the side of the client: items 5 and
-6 of the amendment's §6. Against the stand-in of the service: `bellman-matsya job
+"""The client's acceptance tests of items 5 and 6, the target of a job.
+Against the stand-in of the service: `bellman-matsya job
 submit` refuses a job whose command names no target, or another word, with
 exit status 2 and the four words, and `start_job` and `submit_job` refuse
 it before any request; the request carries the target given, from a file

@@ -1,5 +1,5 @@
-"""The acceptance file of AMD-MAT-010 on the side of the client: items 3 to 5
-of the amendment's §7, the model folder, the report, and a paper's job and a
+"""The client's acceptance tests of items 3 to 5, the products of a job:
+the model folder, the report, and a paper's job and a
 job with questions, against the stand-in of the service, whose jobs end with
 the records of `conftest.py` and return them in the products view by default
 and whole with `view=full`; the placement of the files of a model of two
@@ -25,7 +25,6 @@ import bellman_matsya
 from bellman_matsya import cli
 from conftest import (
     FIRST_STAGE,
-    METHODS,
     MODEL_PROSE,
     NOTE,
     PAPER,
@@ -212,7 +211,7 @@ def _ended_job(stand_in, run, tmp_path: Path, end: str, target: str = "stage") -
 def test_item_3_the_model_folder_with_and_without_the_iterates(stand_in, run, tmp_path) -> None:
     """`job files` writes, from one request for the products view, the model
     prose with its front matter, the report, the last cycle's stage file,
-    methods file and open note in the stage's folder, and the products view
+    and open note in the stage's folder, and the products view
     as received; a folder that is not empty is refused before any request
     unless `--overwrite` is given, which leaves the other files; and
     `--all-iterates` adds, from the full view, every cycle's files, prose and
@@ -229,18 +228,16 @@ def test_item_3_the_model_folder_with_and_without_the_iterates(stand_in, run, tm
     assert (status, err) == (0, "")
     assert _sent(stand_in) == [("GET", f"/v1/model-iterations/{job_id}?view=products", None)]
     assert out.splitlines() == [
-        f"Wrote 6 files to {folder}:",
+        f"Wrote 5 files to {folder}:",
         "  economics.md",
         "  report.md",
         "  declaration/stages/example/example.bl",
-        "  declaration/stages/example/methods.yml",
         "  declaration/stages/example/example.md",
         "  record.json",
     ]
     expected = {
         "declaration/stages/example/example.bl": STAGE,
         "declaration/stages/example/example.md": NOTE,
-        "declaration/stages/example/methods.yml": METHODS,
         "economics.md": (
             f'---\njob: "{job_id}"\nlabel: "{MODEL} · stage · version 1 · job 1 · not_converged"\n'
             f'session: "{session_id}"\nversion: 1\ndate: 2026-10-09\n---\n\n' + MODEL_PROSE
@@ -286,7 +283,6 @@ def test_item_3_the_model_folder_with_and_without_the_iterates(stand_in, run, tm
         "iterates/cycle-1/round-trip/example.bl": ROUND_TRIP_STAGE,
         "iterates/cycle-2/cycle.json": iterates["iterates/cycle-2/cycle.json"],
         "iterates/cycle-2/example.bl": STAGE,
-        "iterates/cycle-2/methods.yml": METHODS,
         "iterates/cycle-2/model-prose.md": MODEL_PROSE,
         "iterates/cycle-2/note.md": NOTE,
         "iterates/cycle-2/round-trip-prose.md": ROUND_TRIP_PROSE,
@@ -481,7 +477,7 @@ def test_the_files_of_two_stages_are_placed_by_name_and_a_name_outside_is_refuse
     """The files of a recipe of two stages stand in the layout of the
     applications: each stage file in its stage's folder, the period,
     trellis, recipe, calibration and settings files under `declaration/`, a
-    stage's methods file in its folder, and the note, which belongs to no
+    stage's methods addition in its folder, and the note, which belongs to no
     single stage, as `declaration/notes.md`; the report states the
     ceiling's refusal and the quotation the stage files lack. A record that
     names a file outside the folder writes nothing."""
@@ -497,7 +493,7 @@ def test_the_files_of_two_stages_are_placed_by_name_and_a_name_outside_is_refuse
         "declaration/spec.yml": RECIPE_FILES["spec.yml"],
         "declaration/stages/firm/firm.bl": RECIPE_FILES["firm.bl"],
         "declaration/stages/household/household.bl": RECIPE_FILES["household.bl"],
-        "declaration/stages/household/methods.yml": RECIPE_FILES["stages/household/methods.yml"],
+        "declaration/stages/household/methods.bl": RECIPE_FILES["stages/household/methods.bl"],
         "declaration/trellis.yml": RECIPE_FILES["trellis.yml"],
     }
     report = written["report.md"]
@@ -524,8 +520,8 @@ def test_the_files_of_two_stages_are_placed_by_name_and_a_name_outside_is_refuse
     assert err == (
         f"Error: The record of job {job_id} names a file '../outside.bl' in the available "
         "writing that the client does not write: a name must be a plain name, with no folder part "
-        "and not beginning with a dot, or calibration/<file>, settings/<file> or "
-        "stages/<key>/methods.yml.\n"
+        "and not beginning with a dot, or calibration/<file>, settings/<file>, "
+        "stages/<key>/methods.bl or stages/<key>/methods.<variant>.bl.\n"
     )
     assert not folder.exists()
 

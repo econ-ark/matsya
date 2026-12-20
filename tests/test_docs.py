@@ -1,7 +1,7 @@
 """The documentation travels with the client: the pages under ``docs/`` are the
 pages of the Bellman documentation's Matsya user guide and, under
 ``docs/dev-guide/``, of its developer guide, byte for byte as committed, and
-they are installed with the package as its data (AMD-MAT-015 §2)."""
+they are installed with the package as its data."""
 
 from __future__ import annotations
 

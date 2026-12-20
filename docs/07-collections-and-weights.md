@@ -29,7 +29,9 @@ A **source** is one file admitted to the index, named by its source identifier, 
 
 The passages a search can return depend on the version of the index the service reads. Every answer of a search names that version by `index_digest`, its digest ([Matsya in three parts](index.md) §1); `bellman-matsya index` prints it.
 
-## 2 Who reads each collection
+<a id="2-who-reads-each-collection"></a>
+
+## 2 Access to the collections
 
 The published part of `repository`, and `hark` and `buffer_stock`, are open to every Matsya token. The private part of `repository`, `literature` and `articles` are each read under a **grant**, a permission that the service's administrator records in the service's grant file for the holder of a Matsya token, under the names `repository-private`, `literature` and `articles`. A holder whom the grant file names holds exactly the grants named there, and every other holder receives the file's default list of grants. On the service the administrator runs, that default holds all three grants, so that every Matsya token reads all five collections unless the administrator has named its holder with fewer. A missing or malformed grant file leaves every Matsya token the published parts alone. The service reads the grant file again for every search, job and turn, so a changed grant applies from the next request.
 
@@ -62,7 +64,9 @@ This request searches the repository and HARK, asks for six passages and halves 
 }
 ```
 
-## 4 How a search ranks passages
+<a id="4-how-a-search-ranks-passages"></a>
+
+## 4 Ranking of passages
 
 A search first gathers candidates from each collection it reads: the 200 passages closest to the query in meaning, the 200 that best match the query's words and, when the query holds mathematical symbols, the 200 that hold the most of them. Each candidate receives the score
 
@@ -76,7 +80,9 @@ Every collection has the weight 1, except `buffer_stock`, whose weight is 0.01 i
 
 A weight changes the order of the passages and nothing else: it makes no passage more reliable and changes no permission. A factor of 0 gives the passages of a collection the score 0 without removing them from the candidates; to leave a collection out, give an explicit `collections` list that omits it. The scores rank passages for one query; they are not probabilities that a passage answers the question.
 
-## 5 What a passage holds
+<a id="5-what-a-passage-holds"></a>
+
+## 5 Contents of a passage
 
 Each passage that a search returns, and the passage that `GET /v1/passages/{passage_id}` returns, holds these fields:
 
@@ -102,10 +108,12 @@ A search adds five numbers to each passage:
 
 To cite a passage, keep its `passage_id` with the `index_digest` of the answer that returned it. `GET /v1/passages/{passage_id}?index_digest=…` returns the passage again while the service keeps that version of the index and your Matsya token may read its collection ([Reaching the service by HTTP](04-the-service-by-http.md) §4). Check a mathematical claim against the cited source before relying on it, above all in a passage of a PDF, whose extracted text can lose mathematics.
 
-## 6 What Matsya reads when a job writes or a turn answers
+<a id="6-what-matsya-reads-when-a-job-writes-or-a-turn-answers"></a>
+
+## 6 Searches of a job and a turn
 
 The options of §3 belong to the two search routes alone. When a job writes or a turn answers, the program makes its own searches. None of them passes `boosts`, and each reads several collections, so the default weights of §4 apply: 0.01 for Buffer Stock Theory and 1 for every other collection.
 
 In a job, the Model-prose-writer and Prose-to-Bellman-Sym, the roles described in [The roles and the work of a job](01-the-roles-and-the-work-of-a-job.md) §1, receive the passages of an initial search whose query names the concepts the source material names, at most four passages at present, and each may request further searches and passages within allowances that the configuration sets. The initial Bellman-SYM writing reuses preparation's passages; each numbered iteration's writing searches from its own prose. These searches read the collections that the job's owner may read: the published parts for every Matsya token, and each private collection under its grant. They also leave out every source that carries a **source cluster**, the label with which the list of indexed sources groups the sources of one paper or one package, so that a job about a paper does not retrieve that paper's own text. When the job's request names `model_key` and `source_cluster` ([Reaching the service by HTTP](04-the-service-by-http.md) §5), the job leaves out the sources of those clusters alone; when it names neither, which is the case of every job that matsya-client or matsya-master starts, the job leaves out every source that carries a cluster. At present every source of HARK, of Buffer Stock Theory and of the articles carries a cluster, and no source of the repository or of the literature does, so that a job whose request names no cluster reads the repository and, under its grant, the literature. The full view of a job's record names, under `reading`, the passages each message of a role held.
 
-In a turn, the conversation role of matsya-master reads in the same way, through an initial search whose query is the question and through requests of its own, from every collection that the person asking may read, and it leaves out no source, since a turn writes no declaration. The passages of the literature and of the articles therefore reach the conversation role for a Matsya token granted them, as they reach the answers of `POST /v1/search` and `POST /v1/answer`.
+In conversation mode, the initial search uses the question and returns up to 20 passages across all collections the person asking may read. The conversation role may request further material. A turn writes no declaration, so it can draw on sources belonging to any source cluster. The passages of the literature and of the articles therefore reach the conversation role for a Matsya token granted them, as they reach the answers of `POST /v1/search` and `POST /v1/answer`.

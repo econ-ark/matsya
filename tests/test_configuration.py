@@ -31,7 +31,6 @@ class ClientConfigurationTests(unittest.TestCase):
         with patch("bellman_matsya.cli.MatsyaClient") as client:
             cli._build_client()
         # with no personal Anthropic key selected, the client holds none
-        # (AMD-MAT-021 §2.2)
         client.assert_called_once_with(
             token="msy_test", server_url=config.DEFAULT_SERVER_URL, anthropic_api_key=None
         )
@@ -97,7 +96,7 @@ class ClientConfigurationTests(unittest.TestCase):
         client = MatsyaClient("msy_test", "https://service.example.invalid")
 
         # `options` holds `personal_key`, which marks the three requests that
-        # carry a personal Anthropic key (AMD-MAT-021 §2.3)
+        # carry a personal Anthropic key
         def answer(method, path, body=None, **options):
             return {"id": "t1", "state": "finished" if "/turns/" in path else "converged"}
 

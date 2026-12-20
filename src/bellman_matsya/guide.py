@@ -1,7 +1,7 @@
 """The Matsya user guide installed with the client.
 
 The guide's pages are the Markdown files of the package's folder `docs`,
-installed with the package as its data (AMD-MAT-015 §2). A page is named by
+installed with the package as its data. A page is named by
 its path within that folder without `.md`: `index`, the guide's first page,
 then the numbered pages, such as `00-for-a-local-model`, and a page of a
 sub-folder by the sub-folder's name and its own, such as `dev-guide/index`.

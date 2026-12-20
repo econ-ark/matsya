@@ -1,12 +1,12 @@
-"""The acceptance of AMD-MAT-021 §5 item 7 on the side of the client's
-documentation, against no service. The pages and sections that the
-amendment's §4 names, read from the client's folder `docs/` as
+"""The acceptance tests of item 7, the client's documentation of a personal
+Anthropic key, against no service. The pages and sections that the tests
+name, read from the client's folder `docs/` as
 `test_amd_mat_015_client.py` reads them, state how a registered holder of a
 Matsya token supplies a personal Anthropic key after the Matsya-token
 procedure: the two options of `bellman-matsya configure`, the environment
 variable, the key file, the header, the two values of `credential_source`,
 the rule that the key travels only over HTTPS or to a loopback address, and
-the client's and the service's sentences as the amendment quotes them.
+the client's and the service's sentences as this file quotes them.
 `bellman-matsya docs --all` prints the same pages; the client's README states
 the same order of set-up (§2.1); and no installed page says that the Matsya
 token is the only secret the client holds. The equality of the copies with
@@ -27,7 +27,7 @@ CLIENT = Path(__file__).resolve().parents[1]
 DOCS = CLIENT / "docs"
 README = CLIENT / "README.md"
 
-# the names the amendment fixes (AMD-MAT-021 §§2.2–2.5 and 3.1–3.4)
+# the fixed names of the personal key
 SET_OPTION = "--set-anthropic-key"
 CLEAR_OPTION = "--clear-anthropic-key"
 VARIABLE = "BELLMAN_MATSYA_ANTHROPIC_KEY"
@@ -157,7 +157,7 @@ NAMED_SECTIONS = {
         DESTINATION_REFUSAL.replace("<address>", PLAIN_ADDRESS),
         *LOOPBACK,
         "3,000,000 input tokens and 300,000 output tokens",
-        "600,000 input tokens and 60,000 output tokens",
+        "1,500,000 input tokens and 160,000 output tokens",
         FIELD,
         *SOURCES,
         CREDENTIAL_LINE,
@@ -312,7 +312,7 @@ def test_item_7_each_named_section_states_the_personal_key(page: str, number: st
 def test_item_7_the_key_is_set_up_after_the_matsya_token(text, token_set_up: str) -> None:
     section = text()
     # the Matsya token is configured and checked first, and the personal key
-    # is added only after it (AMD-MAT-021 §2.1)
+    # is added only after it
     assert token_set_up in section and KEY_SET_UP in section
     assert section.index(token_set_up) < section.index(KEY_SET_UP)
 

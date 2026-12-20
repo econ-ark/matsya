@@ -1,4 +1,4 @@
-"""AMD-MAT-021 §2.4, D-021-4: the operator's testing override.
+"""The operator's testing override.
 
 With BELLMAN_MATSYA_ANTHROPIC_KEY_OVER_HTTP set to exactly `accept`, the
 client sends a personal Anthropic key to a plain-HTTP address that

@@ -156,7 +156,7 @@ NAMED_SECTIONS = {
         NO_TOKEN,
         DESTINATION_REFUSAL.replace("<address>", PLAIN_ADDRESS),
         *LOOPBACK,
-        "3,000,000 input tokens and 300,000 output tokens",
+        "3,000,000 input tokens and 600,000 output tokens",
         "1,500,000 input tokens and 160,000 output tokens",
         FIELD,
         *SOURCES,
